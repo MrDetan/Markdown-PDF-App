@@ -86,7 +86,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Estructura para Redmi 13 Pro (Viewport 20:9 móvil) */
+/* Estructura responsiva Web + Móvil */
 .swiss-app-container {
   display: flex;
   flex-direction: column;
@@ -103,7 +103,14 @@ html, body {
 
 @media (min-width: 768px) {
   .swiss-app-container {
+    max-width: 720px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  }
+}
+
+@media (min-width: 960px) {
+  .swiss-app-container {
+    max-width: 1440px;
   }
 }
 
@@ -190,6 +197,74 @@ html, body {
 .swiss-icon-btn:hover {
   background: var(--bg-subtle);
   border-color: var(--border-strong);
+}
+
+.swiss-header-cta {
+  background: var(--swiss-red);
+  color: #FFFFFF;
+  border: none;
+  height: 32px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background-color var(--trans-fast);
+}
+
+.swiss-header-cta:hover {
+  background: var(--swiss-red-hover);
+}
+
+.textarea-wrapper.drag-over {
+  outline: 2px dashed var(--swiss-red);
+  outline-offset: -6px;
+  background-color: var(--swiss-red-light);
+}
+
+@media (min-width: 960px) {
+  .swiss-tab-bar {
+    display: none;
+  }
+  .swiss-bottom-dock {
+    display: none;
+  }
+  .swiss-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .view-panel {
+    position: static;
+    height: 100%;
+    overflow-y: auto;
+  }
+  #panelEdit,
+  #panelPreview {
+    display: flex;
+    border-right: 1px solid var(--border-light);
+  }
+  #panelExport {
+    display: none;
+    grid-column: 1 / -1;
+  }
+  #panelExport.active {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .swiss-main {
+    grid-template-columns: 1fr 1fr 380px;
+  }
+  #panelExport {
+    display: flex;
+    grid-column: auto;
+  }
+  #panelPreview {
+    border-right: 1px solid var(--border-light);
+  }
 }
 
 /* ==========================================================================
@@ -980,15 +1055,24 @@ html, body {
    ========================================================================== */
 
 .pdf-export-hidden {
-  position: absolute;
+  position: fixed;
   left: -9999px;
-  top: -9999px;
+  top: 0;
   width: 794px; /* Ancho A4 a 96 DPI estándar */
   background: #FFFFFF;
   color: #111111;
   font-family: var(--font-sans);
   padding: 40px;
   line-height: 1.6;
+  --text-main: #111111;
+  --text-muted: #555555;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F4F4F6;
+  --border-strong: #111111;
+  --border-light: #D5D7DF;
+  --border-subtle: #E6E8EE;
+  --code-bg: #F0F2F5;
+  --code-border: #D5D7DF;
 }
 
 /* Encabezado Suizo en PDF */
@@ -1026,24 +1110,35 @@ html, body {
 }
 
 @media print {
-  body {
+  html, body {
+    height: auto !important;
+    overflow: visible !important;
     background: #FFFFFF !important;
     color: #000000 !important;
   }
   .swiss-app-container {
+    height: auto !important;
     max-width: 100% !important;
     border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
   }
   .swiss-header,
-  .formatting-dock,
-  .editor-footer-tools,
+  .swiss-main,
   .swiss-bottom-dock,
-  .export-dashboard {
+  .swiss-modal,
+  .swiss-toast {
     display: none !important;
   }
-  #panelPreview {
+  #pdfExportContainer {
     display: block !important;
     position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
   }
   .swiss-editorial-sheet {
     border: none !important;

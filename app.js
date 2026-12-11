@@ -1,7 +1,6 @@
 /**
- * SWISS MD • MARKDOWN TO PDF MOBILE APP
+ * SWISS MD • MARKDOWN TO PDF WEB APP
  * Estilo Tipográfico Internacional Suizo
- * Optimizado para Redmi Note 13 Pro
  */
 
 // ==========================================================================
@@ -25,42 +24,32 @@ El Estilo Tipográfico Internacional (Escuela Suiza) se sustenta en tres pilares
 
 ---
 
-## 03.0 ESPECIFICACIONES TÉCNICAS (REDMI 13 PRO)
+## 03.0 ESPECIFICACIONES DE EXPORTACIÓN
 
 | Parámetro | Valor Técnico | Observación |
 | :--- | :--- | :--- |
-| **Pantalla** | 6.67" AMOLED 1.5K | 120Hz CrystalRes |
-| **Densidad** | 446 ppi | Definición óptima de glifos |
-| **Ratio** | 20:9 Vertical | Lectura editorial móvil |
-| **Colorimetría** | DCI-P3 100% | Fidelidad en Rojo Suizo SBB |
+| **Motor** | HTML2PDF + jsPDF | Renderizado local en navegador |
+| **Seguridad** | DOMPurify | Sanitización XSS en tiempo real |
+| **Formatos** | A4 / Carta | Vertical u Horizontal |
+| **Privacidad** | 100% Client-Side | Sin subida a servidores externos |
 
 ---
 
-## 04.0 CÓDIGO DE IMPLEMENTACIÓN
+## 04.0 ATAJOS DE TECLADO
 
-Para registrar la función de compartición nativa en Android con la Web Share API:
-
-\`\`\`javascript
-async function compartirDocumento(pdfBlob, nombreArchivo) {
-  const archivo = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
-  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    await navigator.share({
-      files: [archivo],
-      title: 'Documento PDF Suizo',
-      text: 'Generado desde Redmi 13 Pro'
-    });
-  }
-}
-\`\`\`
+- \`Ctrl + B\` — Aplicar **negrita** al texto seleccionado
+- \`Ctrl + I\` — Aplicar *cursiva* al texto seleccionado
+- \`Ctrl + S\` — Descargar PDF directamente
+- \`Tab\` — Insertar sangría de 2 espacios en el editor
 
 ---
 
 ## 05.0 LISTA DE VERIFICACIÓN
 
 - [x] Grilla de alineación modular de 8px
-- [x] Jerarquía de fuentes activa
-- [x] Soporte nativo para WhatsApp y Google Drive
-- [x] Guardado local en almacenamiento interno
+- [x] Vista previa en vivo en escritorio y móvil
+- [x] Soporte offline como PWA instalable
+- [x] Arrastrar y soltar archivos \`.md\`
 `;
 
 // ==========================================================================
@@ -92,23 +81,28 @@ const dom = {
   
   // Editor
   markdownInput: document.getElementById('markdownInput'),
+  dropZone: document.getElementById('dropZone'),
   docTitleInput: document.getElementById('docTitleInput'),
   statWords: document.getElementById('statWords'),
   statChars: document.getElementById('statChars'),
   sampleBtn: document.getElementById('sampleBtn'),
   importFileBtn: document.getElementById('importFileBtn'),
+  downloadMdBtn: document.getElementById('downloadMdBtn'),
   fileUploadInput: document.getElementById('fileUploadInput'),
   clearBtn: document.getElementById('clearBtn'),
-  
+
   // Preview & Export
   previewContent: document.getElementById('previewContent'),
   previewTimestamp: document.getElementById('previewTimestamp'),
   miniPreviewRender: document.getElementById('miniPreviewRender'),
+  pageCountEst: document.getElementById('pageCountEst'),
   summaryFileName: document.getElementById('summaryFileName'),
   summaryFormat: document.getElementById('summaryFormat'),
+  summaryAccent: document.getElementById('summaryAccent'),
   pdfExportContainer: document.getElementById('pdfExportContainer'),
-  
+
   // Action Buttons
+  headerDownloadBtn: document.getElementById('headerDownloadBtn'),
   dockGenerateBtn: document.getElementById('dockGenerateBtn'),
   btnShareNative: document.getElementById('btnShareNative'),
   btnDownloadPdf: document.getElementById('btnDownloadPdf'),
@@ -140,6 +134,7 @@ function initApp() {
   setupEventListeners();
   updateStats();
   renderPreview();
+  prepareExportSummary();
   setupServiceWorker();
 }
 
@@ -185,7 +180,8 @@ function switchTab(tabName) {
     renderPreview();
   } else if (tabName === 'export') {
     dockTag.textContent = 'EXPORTAR';
-    dockTitle.textContent = 'COMPARTIR EN ANDROID';
+    dockTitle.textContent = 'DESCARGAR PDF';
+    renderPreview();
     prepareExportSummary();
   }
 }
@@ -202,7 +198,7 @@ function parseMarkdown(mdText) {
 function renderPreview() {
   const markdown = dom.markdownInput.value;
   const parsedHtml = parseMarkdown(markdown);
-  
+
   dom.previewContent.innerHTML = parsedHtml || '<p style="color:var(--text-muted); font-style:italic;">El documento está vacío. Escribe algo en el editor...</p>';
   dom.miniPreviewRender.innerHTML = parsedHtml;
 
@@ -210,6 +206,14 @@ function renderPreview() {
   const now = new Date();
   const dateFormatted = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
   dom.previewTimestamp.textContent = dateFormatted;
+
+  // Estimar páginas (aprox. 320 palabras o 2200 caracteres por hoja A4)
+  if (dom.pageCountEst) {
+    const trimmed = markdown.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    const est = Math.max(1, Math.ceil(Math.max(words / 320, trimmed.length / 2200)));
+    dom.pageCountEst.textContent = `${est} ${est === 1 ? 'PÁGINA' : 'PÁGINAS'} (EST.)`;
+  }
 }
 
 function updateStats() {
@@ -255,8 +259,16 @@ function insertSnippet(type) {
 // ==========================================================================
 // 8. MOTOR DE GENERACIÓN PDF (SWISS STYLE EDITORIAL)
 // ==========================================================================
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function buildPdfHtmlContainer() {
-  const title = dom.docTitleInput.value.trim() || 'Documento_Suizo';
+  const title = escapeHtml(dom.docTitleInput.value.trim() || 'Documento_Suizo');
   const now = new Date();
   const dateStr = now.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
   const contentHtml = parseMarkdown(dom.markdownInput.value);
@@ -269,7 +281,7 @@ function buildPdfHtmlContainer() {
       <div class="pdf-editorial-header">
         <div>
           <div class="pdf-brand-mark" style="color:${accentHex};">✚ SWISS EDITORIAL ARCHITECTURE</div>
-          <div style="font-size:12px; font-weight:800; text-transform:uppercase; margin-top:2px;">${title}</div>
+          <div style="font-size:12px; font-weight:800; text-transform:uppercase; margin-top:2px; color:#111111;">${title}</div>
         </div>
         <div class="pdf-date-mark">${dateStr}</div>
       </div>
@@ -279,14 +291,14 @@ function buildPdfHtmlContainer() {
   const footerHtml = `
     <div class="pdf-editorial-footer">
       <span>■ ZÜRICH MODULAR GRID SYSTEM</span>
-      <span>REDMI 13 PRO EDITION</span>
+      <span>SWISS MD • WEB EDITION</span>
     </div>
   `;
 
   dom.pdfExportContainer.innerHTML = `
-    <div style="font-family:'Inter', Helvetica, Arial, sans-serif; color:#111111;">
+    <div style="font-family:'Inter', Helvetica, Arial, sans-serif; color:#111111; background:#FFFFFF;">
       ${headerHtml}
-      <div class="swiss-editorial-sheet" style="border:none; padding:0; box-shadow:none;">
+      <div class="swiss-editorial-sheet" style="border:none; padding:0; box-shadow:none; color:#111111; background:#FFFFFF;">
         ${contentHtml}
       </div>
       ${footerHtml}
@@ -295,6 +307,8 @@ function buildPdfHtmlContainer() {
 }
 
 async function generatePdfBlob() {
+  if (appState.isGeneratingPdf) return null;
+  appState.isGeneratingPdf = true;
   buildPdfHtmlContainer();
   const filename = `${dom.docTitleInput.value.trim() || 'Documento'}.pdf`;
 
@@ -302,12 +316,12 @@ async function generatePdfBlob() {
     margin: [15, 15, 15, 15],
     filename: filename,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false },
+    html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#FFFFFF' },
     jsPDF: { unit: 'mm', format: appState.pdfSettings.pageSize, orientation: appState.pdfSettings.orientation }
   };
 
   showToast('Generando PDF en alta resolución...');
-  
+
   try {
     const pdfWorker = html2pdf().set(opt).from(dom.pdfExportContainer);
     const pdfBlob = await pdfWorker.output('blob');
@@ -317,29 +331,31 @@ async function generatePdfBlob() {
     console.error('Error generando PDF:', err);
     showToast('Error generando el documento PDF');
     throw err;
+  } finally {
+    appState.isGeneratingPdf = false;
   }
 }
 
 // ==========================================================================
-// 9. ACCIONES NATIVAS DE ANDROID: COMPARTIR Y GUARDAR
+// 9. EXPORTACIÓN Y COMPARTICIÓN WEB
 // ==========================================================================
 async function handleNativeShare() {
   try {
-    const { blob, filename } = await generatePdfBlob();
+    const result = await generatePdfBlob();
+    if (!result) return;
+    const { blob, filename } = result;
     const file = new File([blob], filename, { type: 'application/pdf' });
 
-    // Comprobar soporte nativo para compartir archivos en Android
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         files: [file],
         title: filename,
-        text: 'Documento PDF exportado desde Swiss MD (Redmi 13 Pro)'
+        text: 'Documento PDF exportado desde Swiss MD'
       });
       showToast('Compartido con éxito');
     } else {
-      // Fallback si el navegador no permite compartir archivos directamente
       downloadBlob(blob, filename);
-      showToast('Descargado: menú de compartir no compatible en este navegador');
+      showToast('Descargado: compartir nativo no disponible en este navegador');
     }
   } catch (err) {
     if (err.name !== 'AbortError') {
@@ -351,12 +367,21 @@ async function handleNativeShare() {
 
 async function handleDownloadPdf() {
   try {
-    const { blob, filename } = await generatePdfBlob();
+    const result = await generatePdfBlob();
+    if (!result) return;
+    const { blob, filename } = result;
     downloadBlob(blob, filename);
-    showToast(`Guardado en Descargas: ${filename}`);
+    showToast(`PDF descargado: ${filename}`);
   } catch (err) {
     console.error(err);
   }
+}
+
+function handleDownloadMarkdown() {
+  const filename = `${dom.docTitleInput.value.trim() || 'Documento'}.md`;
+  const blob = new Blob([dom.markdownInput.value], { type: 'text/markdown;charset=utf-8' });
+  downloadBlob(blob, filename);
+  showToast(`Markdown guardado: ${filename}`);
 }
 
 function downloadBlob(blob, filename) {
@@ -374,42 +399,74 @@ function downloadBlob(blob, filename) {
 
 function handleNativePrint() {
   buildPdfHtmlContainer();
-  showToast('Abriendo gestor de impresión de Android...');
+  showToast('Abriendo diálogo de impresión...');
   setTimeout(() => {
     window.print();
-  }, 300);
+  }, 200);
 }
 
 function prepareExportSummary() {
   const filename = `${dom.docTitleInput.value.trim() || 'Documento'}.pdf`;
   dom.summaryFileName.textContent = filename;
-  dom.summaryFormat.textContent = `${appState.pdfSettings.pageSize.toUpperCase()} • ${appState.pdfSettings.orientation.toUpperCase()}`;
+  const orientLabel = appState.pdfSettings.orientation === 'portrait' ? 'VERTICAL (PORTRAIT)' : 'HORIZONTAL (LANDSCAPE)';
+  dom.summaryFormat.textContent = `${appState.pdfSettings.pageSize.toUpperCase()} • ${orientLabel}`;
+
+  if (dom.summaryAccent) {
+    const accentLabels = {
+      red: 'ROJO SUIZO (#E2001A)',
+      black: 'MONOCROMÁTICO (#000000)',
+      blue: 'AZUL ZÜRICH (#004B87)'
+    };
+    dom.summaryAccent.textContent = accentLabels[appState.pdfSettings.accentColor] || accentLabels.red;
+  }
 }
 
 // ==========================================================================
 // 10. IMPORTAR Y LIMPIAR ARCHIVOS
 // ==========================================================================
+function loadMarkdownFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    dom.markdownInput.value = event.target.result;
+    const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    dom.docTitleInput.value = cleanName || 'Documento';
+    updateStats();
+    renderPreview();
+    prepareExportSummary();
+    showToast(`Archivo importado: ${file.name}`);
+  };
+  reader.readAsText(file);
+}
+
 function setupFileImport() {
   dom.importFileBtn.addEventListener('click', () => {
     dom.fileUploadInput.click();
   });
 
   dom.fileUploadInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      dom.markdownInput.value = event.target.result;
-      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
-      dom.docTitleInput.value = cleanName;
-      updateStats();
-      renderPreview();
-      showToast(`Archivo importado: ${file.name}`);
-    };
-    reader.readAsText(file);
+    loadMarkdownFile(e.target.files[0]);
     e.target.value = '';
   });
+
+  if (dom.dropZone) {
+    ['dragenter', 'dragover'].forEach(evt => {
+      dom.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.add('drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dom.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.remove('drag-over');
+      });
+    });
+    dom.dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) loadMarkdownFile(file);
+    });
+  }
 }
 
 function clearEditor() {
@@ -450,6 +507,13 @@ function loadSavedData() {
 
   if (savedTitle !== null) {
     dom.docTitleInput.value = savedTitle;
+  }
+
+  const savedSettings = localStorage.getItem('swiss_md_settings');
+  if (savedSettings) {
+    try {
+      Object.assign(appState.pdfSettings, JSON.parse(savedSettings));
+    } catch (_) {}
   }
 
   setTheme(savedTheme);
@@ -504,6 +568,7 @@ function applyOptions() {
   appState.pdfSettings.accentColor = dom.selectColorAccent.value;
   appState.pdfSettings.includeHeaderDate = dom.checkHeaderDate.checked;
 
+  localStorage.setItem('swiss_md_settings', JSON.stringify(appState.pdfSettings));
   closeOptionsModal();
   prepareExportSummary();
   showToast('Parámetros guardados');
@@ -518,23 +583,47 @@ function setupEventListeners() {
   dom.tabPreview.addEventListener('click', () => switchTab('preview'));
   dom.tabExport.addEventListener('click', () => switchTab('export'));
 
-  // Editor Inputs
+  // Editor Inputs (actualización en vivo para vista dividida en escritorio)
   dom.markdownInput.addEventListener('input', () => {
     updateStats();
+    renderPreview();
   });
   dom.docTitleInput.addEventListener('input', () => {
     saveData();
     prepareExportSummary();
   });
 
-  // Botón flotante inferior (Thumb dock)
+  // Atajos de teclado en el editor
+  dom.markdownInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      insertFormatting('  ');
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      insertFormatting('**', '**');
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+      e.preventDefault();
+      insertFormatting('*', '*');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      handleDownloadPdf();
+    } else if (e.key === 'Escape' && dom.optionsModal.classList.contains('open')) {
+      closeOptionsModal();
+    }
+  });
+
+  // Botón flotante inferior (Móvil)
   dom.dockGenerateBtn.addEventListener('click', () => {
     if (appState.currentTab === 'edit') {
       switchTab('preview');
     } else if (appState.currentTab === 'preview') {
       switchTab('export');
     } else if (appState.currentTab === 'export') {
-      handleNativeShare();
+      handleDownloadPdf();
     }
   });
 
@@ -554,6 +643,8 @@ function setupEventListeners() {
   // Botones de acción
   dom.sampleBtn.addEventListener('click', loadSample);
   dom.clearBtn.addEventListener('click', clearEditor);
+  if (dom.downloadMdBtn) dom.downloadMdBtn.addEventListener('click', handleDownloadMarkdown);
+  if (dom.headerDownloadBtn) dom.headerDownloadBtn.addEventListener('click', handleDownloadPdf);
   dom.btnShareNative.addEventListener('click', handleNativeShare);
   dom.btnDownloadPdf.addEventListener('click', handleDownloadPdf);
   dom.btnPrintPdf.addEventListener('click', handleNativePrint);

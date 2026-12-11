@@ -2,24 +2,25 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SWISS MD • Markdown to PDF</title>
-  <meta name="description" content="Conversor de Markdown a PDF con diseño tipográfico suizo internacional. Guardar y compartir en Android.">
+  <meta name="description" content="Aplicación web para convertir Markdown a PDF con diseño tipográfico suizo internacional.">
   <meta name="theme-color" content="#E2001A">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  
-  <!-- Manifest PWA para instalación en Android (Redmi Note 13 Pro) -->
+
+  <!-- Manifest PWA -->
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  
-  <!-- Tipografía Suiza: Inter -->
+
+  <!-- Tipografía Suiza: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  
+
   <link rel="stylesheet" href="style.css">
-  
+
   <!-- Librerías locales offline -->
   <script src="vendor/marked.min.js"></script>
   <script src="vendor/purify.min.js"></script>
@@ -27,16 +28,19 @@
 </head>
 <body data-theme="light">
   <div class="swiss-app-container">
-    
+
     <!-- BARRA SUPERIOR SUIZA (HEADER) -->
     <header class="swiss-header">
       <div class="header-grid">
         <div class="brand-badge">
           <span class="swiss-cross">✚</span>
           <span class="brand-title">SWISS • MD/PDF</span>
-          <span class="device-tag">REDMI 13 PRO</span>
+          <span class="device-tag">WEB EDITION</span>
         </div>
         <div class="header-actions">
+          <button id="headerDownloadBtn" class="swiss-header-cta" title="Descargar PDF (Ctrl+S)">
+            <span>↓ PDF</span>
+          </button>
           <button id="themeToggleBtn" class="swiss-icon-btn" title="Modo Oscuro/Claro" aria-label="Cambiar tema">
             <span id="themeIcon">◐</span>
           </button>
@@ -45,8 +49,8 @@
           </button>
         </div>
       </div>
-      
-      <!-- LÍNEA DE ESTADO & NAVEGACIÓN DE PESTAÑAS (SWISS TABS) -->
+
+      <!-- LÍNEA DE ESTADO & NAVEGACIÓN DE PESTAÑAS (MÓVIL / TABLET) -->
       <nav class="swiss-tab-bar" role="tablist">
         <button id="tabEdit" class="tab-btn active" role="tab" aria-selected="true" data-tab="edit">
           <span class="tab-num">01</span>
@@ -58,22 +62,22 @@
         </button>
         <button id="tabExport" class="tab-btn" role="tab" aria-selected="false" data-tab="export">
           <span class="tab-num">03</span>
-          <span class="tab-label">PDF</span>
+          <span class="tab-label">EXPORTAR</span>
         </button>
       </nav>
     </header>
 
     <!-- ÁREA DE CONTENIDO PRINCIPAL -->
     <main class="swiss-main">
-      
+
       <!-- PESTAÑA 01: EDITOR -->
       <section id="panelEdit" class="view-panel active" aria-labelledby="tabEdit">
         <!-- BARRA RÁPIDA DE FORMATO MARKDOWN -->
         <div class="formatting-dock">
           <button type="button" class="format-btn" data-insert="## " title="Título 2">H2</button>
           <button type="button" class="format-btn" data-insert="### " title="Título 3">H3</button>
-          <button type="button" class="format-btn" data-wrap="**" title="Negrita"><b>B</b></button>
-          <button type="button" class="format-btn" data-wrap="*" title="Cursiva"><i>I</i></button>
+          <button type="button" class="format-btn" data-wrap="**" title="Negrita (Ctrl+B)"><b>B</b></button>
+          <button type="button" class="format-btn" data-wrap="*" title="Cursiva (Ctrl+I)"><i>I</i></button>
           <button type="button" class="format-btn" data-insert="- " title="Lista con viñetas">• Lista</button>
           <button type="button" class="format-btn" data-insert="1. " title="Lista numerada">1. Lista</button>
           <button type="button" class="format-btn" data-insert="> " title="Cita editorial">❞ Cita</button>
@@ -91,14 +95,15 @@
           </div>
         </div>
 
-        <div class="textarea-wrapper">
-          <textarea id="markdownInput" class="markdown-textarea" placeholder="Escribe o pega aquí tu texto en Markdown..." spellcheck="false" autofocus></textarea>
+        <div class="textarea-wrapper" id="dropZone">
+          <textarea id="markdownInput" class="markdown-textarea" placeholder="Escribe, pega o arrastra aquí tu archivo .md..." spellcheck="false" autofocus></textarea>
         </div>
 
         <div class="editor-footer-tools">
-          <button id="sampleBtn" class="text-tool-btn">Cargar Ejemplo Suizo</button>
+          <button id="sampleBtn" class="text-tool-btn">Cargar Ejemplo</button>
           <button id="importFileBtn" class="text-tool-btn">Importar .md</button>
           <input type="file" id="fileUploadInput" accept=".md,.markdown,.txt" style="display: none;">
+          <button id="downloadMdBtn" class="text-tool-btn">Guardar .md</button>
           <button id="clearBtn" class="text-tool-btn danger">Limpiar</button>
         </div>
       </section>
@@ -107,21 +112,21 @@
       <section id="panelPreview" class="view-panel" aria-labelledby="tabPreview">
         <div class="preview-header-meta">
           <span class="meta-tag">PREVIEW ESTILO SUIZO</span>
-          <span id="previewTimestamp" class="meta-date">2026.09.24</span>
+          <span id="previewTimestamp" class="meta-date">2026.12.10</span>
         </div>
         <div class="preview-scroll-container">
           <article id="previewContent" class="swiss-editorial-sheet"></article>
         </div>
       </section>
 
-      <!-- PESTAÑA 03: EXPORTAR / ACCIONES NATIVAS DE ANDROID -->
+      <!-- PESTAÑA 03: EXPORTAR -->
       <section id="panelExport" class="view-panel" aria-labelledby="tabExport">
         <div class="export-dashboard">
-          
+
           <div class="export-card-header">
             <span class="card-num">■ EXPORTACIÓN</span>
-            <h2 class="card-title">DOCUMENTO LISTO PARA ANDROID</h2>
-            <p class="card-desc">Genera el PDF con estándar tipográfico suizo. Puedes compartirlo directamente a WhatsApp, Telegram, Drive o guardarlo en tu Redmi.</p>
+            <h2 class="card-title">DOCUMENTO LISTO PARA EXPORTAR</h2>
+            <p class="card-desc">Genera tu PDF con estándar tipográfico suizo directamente en el navegador, sin subir archivos a ningún servidor.</p>
           </div>
 
           <!-- TARJETA DE ESTADO DEL PDF -->
@@ -135,44 +140,44 @@
               <span id="summaryFormat" class="status-val">A4 • VERTICAL (PORTRAIT)</span>
             </div>
             <div class="status-row">
-              <span class="status-label">ESTILO:</span>
-              <span class="status-val highlight">HELVETICA / SBB RED</span>
+              <span class="status-label">ACENTO:</span>
+              <span id="summaryAccent" class="status-val highlight">ROJO SUIZO (#E2001A)</span>
             </div>
           </div>
 
-          <!-- BOTONES DE ACCIÓN MÓVIL PRINCIPALES -->
+          <!-- BOTONES DE ACCIÓN PRINCIPALES -->
           <div class="action-buttons-group">
-            
-            <button id="btnShareNative" class="swiss-btn primary-red-btn">
-              <span class="btn-icon">↗</span>
+
+            <button id="btnDownloadPdf" class="swiss-btn primary-red-btn">
+              <span class="btn-icon">↓</span>
               <span class="btn-text">
-                <strong>COMPARTIR EN ANDROID</strong>
-                <small>WhatsApp • Drive • Gmail • Quick Share</small>
+                <strong>DESCARGAR PDF</strong>
+                <small>Generación directa en Descargas (Ctrl+S)</small>
               </span>
             </button>
 
-            <button id="btnDownloadPdf" class="swiss-btn solid-black-btn">
-              <span class="btn-icon">💾</span>
-              <span class="btn-text">
-                <strong>GUARDAR EN EL TELÉFONO</strong>
-                <small>Descarga directa a la carpeta Descargas</small>
-              </span>
-            </button>
-
-            <button id="btnPrintPdf" class="swiss-btn outline-btn">
+            <button id="btnPrintPdf" class="swiss-btn solid-black-btn">
               <span class="btn-icon">⎙</span>
               <span class="btn-text">
-                <strong>IMPRIMIR / VISTA SISTEMA</strong>
-                <small>Servicio de impresión nativo de Xiaomi</small>
+                <strong>IMPRIMIR / GUARDAR PDF NATIVO</strong>
+                <small>Diálogo de impresión vectorial del navegador</small>
+              </span>
+            </button>
+
+            <button id="btnShareNative" class="swiss-btn outline-btn">
+              <span class="btn-icon">↗</span>
+              <span class="btn-text">
+                <strong>COMPARTIR ARCHIVO</strong>
+                <small>Web Share API (si tu navegador es compatible)</small>
               </span>
             </button>
 
           </div>
 
-          <!-- VISTA PREVIA RÁPIDA DE LA HOJA A4 -->
+          <!-- VISTA PREVIA RÁPIDA DE LA HOJA -->
           <div class="mini-preview-section">
             <div class="mini-preview-header">
-              <span>MAQUETA DE PÁGINA A4</span>
+              <span>MAQUETA DE PÁGINA</span>
               <span id="pageCountEst">1 PÁGINA (EST.)</span>
             </div>
             <div class="mini-page-frame">
@@ -185,12 +190,12 @@
 
     </main>
 
-    <!-- BARRA FLOTANTE INFERIOR FIJA (THUMB DOCK PARA REDMI 13 PRO) -->
+    <!-- BARRA FLOTANTE INFERIOR FIJA (MÓVIL) -->
     <footer class="swiss-bottom-dock">
       <div class="dock-inner">
         <button id="dockGenerateBtn" class="dock-main-action">
-          <span class="dock-action-tag">GENERAR</span>
-          <span class="dock-action-title">EXPORTAR A PDF</span>
+          <span class="dock-action-tag">02 / PREV</span>
+          <span class="dock-action-title">VER VISTA PREVIA</span>
           <span class="dock-action-arrow">→</span>
         </button>
       </div>
@@ -202,7 +207,7 @@
       <div class="modal-sheet">
         <div class="modal-header">
           <h3 class="modal-title">PARÁMETROS DEL PDF</h3>
-          <button id="closeModalBtn" class="modal-close-btn">✕</button>
+          <button id="closeModalBtn" class="modal-close-btn" aria-label="Cerrar">✕</button>
         </div>
         <div class="modal-body">
           <div class="setting-item">
@@ -238,7 +243,7 @@
       </div>
     </div>
 
-    <!-- NOTIFICACIÓN TOAST NATIVA ESTILO SUIZO -->
+    <!-- NOTIFICACIÓN TOAST ESTILO SUIZO -->
     <div id="swissToast" class="swiss-toast" aria-live="polite">
       <span class="toast-symbol">■</span>
       <span id="toastMessage" class="toast-text">Mensaje de notificación</span>
