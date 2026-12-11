@@ -1,0 +1,33 @@
+{
+  "name": "markdown-pdf-app",
+  "version": "1.0.0",
+  "description": "Conversor de Markdown a PDF con diseño tipográfico suizo para Android (Redmi Note 13 Pro)",
+  "main": "index.html",
+  "scripts": {
+    "start": "serve . -l 3000",
+    "dev": "serve . -l 3000",
+    "capacitor:init": "npx cap init \"Swiss MD\" com.swiss.markdownpdf --web-dir .",
+    "capacitor:add-android": "npx cap add android",
+    "capacitor:sync": "npx cap sync"
+  },
+  "keywords": [
+    "markdown",
+    "pdf",
+    "swiss-design",
+    "android",
+    "redmi-13-pro"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dompurify": "^3.2.4",
+    "html2pdf.js": "^0.10.3",
+    "marked": "^15.0.7",
+    "serve": "^14.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2"
+  }
+}

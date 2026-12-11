@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SWISS MD • Markdown to PDF</title>
+  <meta name="description" content="Conversor de Markdown a PDF con diseño tipográfico suizo internacional. Guardar y compartir en Android.">
+  <meta name="theme-color" content="#E2001A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <!-- Manifest PWA para instalación en Android (Redmi Note 13 Pro) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  
+  <!-- Tipografía Suiza: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Librerías locales offline -->
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/html2pdf.bundle.min.js"></script>
+</head>
+<body data-theme="light">
+  <div class="swiss-app-container">
+    
+    <!-- BARRA SUPERIOR SUIZA (HEADER) -->
+    <header class="swiss-header">
+      <div class="header-grid">
+        <div class="brand-badge">
+          <span class="swiss-cross">✚</span>
+          <span class="brand-title">SWISS • MD/PDF</span>
+          <span class="device-tag">REDMI 13 PRO</span>
+        </div>
+        <div class="header-actions">
+          <button id="themeToggleBtn" class="swiss-icon-btn" title="Modo Oscuro/Claro" aria-label="Cambiar tema">
+            <span id="themeIcon">◐</span>
+          </button>
+          <button id="optionsBtn" class="swiss-icon-btn" title="Opciones de PDF" aria-label="Opciones de PDF">
+            <span>⚙</span>
+          </button>
+        </div>
+      </div>
+      
+      <!-- LÍNEA DE ESTADO & NAVEGACIÓN DE PESTAÑAS (SWISS TABS) -->
+      <nav class="swiss-tab-bar" role="tablist">
+        <button id="tabEdit" class="tab-btn active" role="tab" aria-selected="true" data-tab="edit">
+          <span class="tab-num">01</span>
+          <span class="tab-label">EDITOR</span>
+        </button>
+        <button id="tabPreview" class="tab-btn" role="tab" aria-selected="false" data-tab="preview">
+          <span class="tab-num">02</span>
+          <span class="tab-label">PREVIEW</span>
+        </button>
+        <button id="tabExport" class="tab-btn" role="tab" aria-selected="false" data-tab="export">
+          <span class="tab-num">03</span>
+          <span class="tab-label">PDF</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- ÁREA DE CONTENIDO PRINCIPAL -->
+    <main class="swiss-main">
+      
+      <!-- PESTAÑA 01: EDITOR -->
+      <section id="panelEdit" class="view-panel active" aria-labelledby="tabEdit">
+        <!-- BARRA RÁPIDA DE FORMATO MARKDOWN -->
+        <div class="formatting-dock">
+          <button type="button" class="format-btn" data-insert="## " title="Título 2">H2</button>
+          <button type="button" class="format-btn" data-insert="### " title="Título 3">H3</button>
+          <button type="button" class="format-btn" data-wrap="**" title="Negrita"><b>B</b></button>
+          <button type="button" class="format-btn" data-wrap="*" title="Cursiva"><i>I</i></button>
+          <button type="button" class="format-btn" data-insert="- " title="Lista con viñetas">• Lista</button>
+          <button type="button" class="format-btn" data-insert="1. " title="Lista numerada">1. Lista</button>
+          <button type="button" class="format-btn" data-insert="> " title="Cita editorial">❞ Cita</button>
+          <button type="button" class="format-btn" data-wrap="`" title="Código">`Code`</button>
+          <button type="button" class="format-btn" data-snippet="table" title="Tabla">☷ Tabla</button>
+          <button type="button" class="format-btn" data-snippet="divider" title="Separador">—</button>
+        </div>
+
+        <div class="editor-subbar">
+          <input type="text" id="docTitleInput" class="doc-title-input" placeholder="TITULO_DEL_DOCUMENTO" value="Informe_Tecnico_Suizo">
+          <div class="editor-stats">
+            <span id="statWords">0 PALABRAS</span>
+            <span class="divider">/</span>
+            <span id="statChars">0 CARACTERES</span>
+          </div>
+        </div>
+
+        <div class="textarea-wrapper">
+          <textarea id="markdownInput" class="markdown-textarea" placeholder="Escribe o pega aquí tu texto en Markdown..." spellcheck="false" autofocus></textarea>
+        </div>
+
+        <div class="editor-footer-tools">
+          <button id="sampleBtn" class="text-tool-btn">Cargar Ejemplo Suizo</button>
+          <button id="importFileBtn" class="text-tool-btn">Importar .md</button>
+          <input type="file" id="fileUploadInput" accept=".md,.markdown,.txt" style="display: none;">
+          <button id="clearBtn" class="text-tool-btn danger">Limpiar</button>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 02: VISTA PREVIA EDITORIAL SUIZA -->
+      <section id="panelPreview" class="view-panel" aria-labelledby="tabPreview">
+        <div class="preview-header-meta">
+          <span class="meta-tag">PREVIEW ESTILO SUIZO</span>
+          <span id="previewTimestamp" class="meta-date">2026.09.24</span>
+        </div>
+        <div class="preview-scroll-container">
+          <article id="previewContent" class="swiss-editorial-sheet"></article>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 03: EXPORTAR / ACCIONES NATIVAS DE ANDROID -->
+      <section id="panelExport" class="view-panel" aria-labelledby="tabExport">
+        <div class="export-dashboard">
+          
+          <div class="export-card-header">
+            <span class="card-num">■ EXPORTACIÓN</span>
+            <h2 class="card-title">DOCUMENTO LISTO PARA ANDROID</h2>
+            <p class="card-desc">Genera el PDF con estándar tipográfico suizo. Puedes compartirlo directamente a WhatsApp, Telegram, Drive o guardarlo en tu Redmi.</p>
+          </div>
+
+          <!-- TARJETA DE ESTADO DEL PDF -->
+          <div class="pdf-status-box">
+            <div class="status-row">
+              <span class="status-label">ARCHIVO:</span>
+              <span id="summaryFileName" class="status-val">Informe_Tecnico_Suizo.pdf</span>
+            </div>
+            <div class="status-row">
+              <span class="status-label">FORMATO:</span>
+              <span id="summaryFormat" class="status-val">A4 • VERTICAL (PORTRAIT)</span>
+            </div>
+            <div class="status-row">
+              <span class="status-label">ESTILO:</span>
+              <span class="status-val highlight">HELVETICA / SBB RED</span>
+            </div>
+          </div>
+
+          <!-- BOTONES DE ACCIÓN MÓVIL PRINCIPALES -->
+          <div class="action-buttons-group">
+            
+            <button id="btnShareNative" class="swiss-btn primary-red-btn">
+              <span class="btn-icon">↗</span>
+              <span class="btn-text">
+                <strong>COMPARTIR EN ANDROID</strong>
+                <small>WhatsApp • Drive • Gmail • Quick Share</small>
+              </span>
+            </button>
+
+            <button id="btnDownloadPdf" class="swiss-btn solid-black-btn">
+              <span class="btn-icon">💾</span>
+              <span class="btn-text">
+                <strong>GUARDAR EN EL TELÉFONO</strong>
+                <small>Descarga directa a la carpeta Descargas</small>
+              </span>
+            </button>
+
+            <button id="btnPrintPdf" class="swiss-btn outline-btn">
+              <span class="btn-icon">⎙</span>
+              <span class="btn-text">
+                <strong>IMPRIMIR / VISTA SISTEMA</strong>
+                <small>Servicio de impresión nativo de Xiaomi</small>
+              </span>
+            </button>
+
+          </div>
+
+          <!-- VISTA PREVIA RÁPIDA DE LA HOJA A4 -->
+          <div class="mini-preview-section">
+            <div class="mini-preview-header">
+              <span>MAQUETA DE PÁGINA A4</span>
+              <span id="pageCountEst">1 PÁGINA (EST.)</span>
+            </div>
+            <div class="mini-page-frame">
+              <div id="miniPreviewRender" class="mini-page-content"></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BARRA FLOTANTE INFERIOR FIJA (THUMB DOCK PARA REDMI 13 PRO) -->
+    <footer class="swiss-bottom-dock">
+      <div class="dock-inner">
+        <button id="dockGenerateBtn" class="dock-main-action">
+          <span class="dock-action-tag">GENERAR</span>
+          <span class="dock-action-title">EXPORTAR A PDF</span>
+          <span class="dock-action-arrow">→</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- MODAL DE OPCIONES DE PDF -->
+    <div id="optionsModal" class="swiss-modal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3 class="modal-title">PARÁMETROS DEL PDF</h3>
+          <button id="closeModalBtn" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-item">
+            <label for="selectPageSize">TAMAÑO DE PÁGINA</label>
+            <select id="selectPageSize" class="swiss-select">
+              <option value="a4" selected>A4 (Estándar Internacional)</option>
+              <option value="letter">Carta (Letter US)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="selectOrientation">ORIENTACIÓN</label>
+            <select id="selectOrientation" class="swiss-select">
+              <option value="portrait" selected>Vertical (Portrait)</option>
+              <option value="landscape">Horizontal (Landscape)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="selectColorAccent">ACENTO TIPOGRÁFICO</label>
+            <select id="selectColorAccent" class="swiss-select">
+              <option value="red" selected>Rojo Suizo Clásico (#E2001A)</option>
+              <option value="black">Monocromático Puro (Black / White)</option>
+              <option value="blue">Azul Zürich (#004B87)</option>
+            </select>
+          </div>
+          <div class="setting-item checkbox-item">
+            <input type="checkbox" id="checkHeaderDate" checked>
+            <label for="checkHeaderDate">Incluir membrete superior y fecha</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="applySettingsBtn" class="swiss-btn solid-black-btn full-w">GUARDAR CONFIGURACIÓN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST NATIVA ESTILO SUIZO -->
+    <div id="swissToast" class="swiss-toast" aria-live="polite">
+      <span class="toast-symbol">■</span>
+      <span id="toastMessage" class="toast-text">Mensaje de notificación</span>
+    </div>
+
+    <!-- CONTENEDOR OCULTO PARA IMPRESIÓN Y RENDERIZADO VECTORIAL PDF -->
+    <div id="pdfExportContainer" class="pdf-export-hidden"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

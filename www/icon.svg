@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#E2001A" rx="100"/>
+  <!-- Cruz Suiza Central Minimalista -->
+  <path d="M 216 116 L 296 116 L 296 216 L 396 216 L 396 296 L 296 296 L 296 396 L 216 396 L 216 296 L 116 296 L 116 216 L 216 216 Z" fill="#FFFFFF"/>
+  <!-- Subtítulo Tipográfico Suizo -->
+  <text x="256" y="450" fill="#FFFFFF" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="34" font-weight="900" letter-spacing="4" text-anchor="middle">SWISS • MD</text>
+</svg>
