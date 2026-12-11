@@ -92,6 +92,7 @@ const dom = {
   clearBtn: document.getElementById('clearBtn'),
 
   // Preview & Export
+  previewScrollContainer: document.getElementById('previewScrollContainer'),
   previewContent: document.getElementById('previewContent'),
   previewTimestamp: document.getElementById('previewTimestamp'),
   miniPreviewRender: document.getElementById('miniPreviewRender'),
@@ -100,6 +101,13 @@ const dom = {
   summaryFormat: document.getElementById('summaryFormat'),
   summaryAccent: document.getElementById('summaryAccent'),
   pdfExportContainer: document.getElementById('pdfExportContainer'),
+
+  // Indicadores de scroll Suizos
+  editScrollBar: document.getElementById('editScrollBar'),
+  previewScrollBar: document.getElementById('previewScrollBar'),
+  exportScrollBar: document.getElementById('exportScrollBar'),
+  editTopBtn: document.getElementById('editTopBtn'),
+  previewTopBtn: document.getElementById('previewTopBtn'),
 
   // Action Buttons
   headerDownloadBtn: document.getElementById('headerDownloadBtn'),
@@ -764,6 +772,65 @@ function setupEventListeners() {
   dom.closeModalBtn.addEventListener('click', closeOptionsModal);
   dom.optionsModal.querySelector('.modal-backdrop').addEventListener('click', closeOptionsModal);
   dom.applySettingsBtn.addEventListener('click', applyOptions);
+
+  // Indicadores de progreso de scroll y botones "Volver arriba"
+  setupScrollIndicators();
+}
+
+function updateScrollIndicator(scroller, barEl, topBtn) {
+  if (!scroller) return;
+  const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+  const pct = maxScroll > 4 ? Math.min(100, Math.max(0, (scroller.scrollTop / maxScroll) * 100)) : 0;
+  if (barEl) barEl.style.width = `${pct}%`;
+  if (topBtn) topBtn.classList.toggle('visible', scroller.scrollTop > 120);
+}
+
+function setupScrollIndicators() {
+  let isSyncingFromEditor = false;
+  let syncTimeout = null;
+
+  if (dom.markdownInput) {
+    dom.markdownInput.addEventListener('scroll', () => {
+      updateScrollIndicator(dom.markdownInput, dom.editScrollBar, dom.editTopBtn);
+      // Sincronización proporcional suave Editor -> Vista Previa en escritorio
+      if (window.innerWidth >= 1024 && dom.previewScrollContainer) {
+        const editMax = dom.markdownInput.scrollHeight - dom.markdownInput.clientHeight;
+        const prevMax = dom.previewScrollContainer.scrollHeight - dom.previewScrollContainer.clientHeight;
+        if (editMax > 10 && prevMax > 10) {
+          isSyncingFromEditor = true;
+          dom.previewScrollContainer.scrollTop = (dom.markdownInput.scrollTop / editMax) * prevMax;
+          updateScrollIndicator(dom.previewScrollContainer, dom.previewScrollBar, dom.previewTopBtn);
+          clearTimeout(syncTimeout);
+          syncTimeout = setTimeout(() => { isSyncingFromEditor = false; }, 60);
+        }
+      }
+    });
+  }
+
+  if (dom.previewScrollContainer) {
+    dom.previewScrollContainer.addEventListener('scroll', () => {
+      if (isSyncingFromEditor) return;
+      updateScrollIndicator(dom.previewScrollContainer, dom.previewScrollBar, dom.previewTopBtn);
+    });
+  }
+
+  if (dom.panelExport) {
+    dom.panelExport.addEventListener('scroll', () => {
+      updateScrollIndicator(dom.panelExport, dom.exportScrollBar, null);
+    });
+  }
+
+  if (dom.editTopBtn && dom.markdownInput) {
+    dom.editTopBtn.addEventListener('click', () => {
+      dom.markdownInput.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  if (dom.previewTopBtn && dom.previewScrollContainer) {
+    dom.previewTopBtn.addEventListener('click', () => {
+      dom.previewScrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 }
 
 // ==========================================================================

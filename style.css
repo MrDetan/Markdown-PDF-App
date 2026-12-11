@@ -1184,6 +1184,104 @@ html, body {
   }
 }
 
+/* ==========================================================================
+   ELIMINACIÓN DE BARRAS DE SCROLL NATIVAS + INDICADOR SUIZO DE PROGRESO
+   ========================================================================== */
+
+.view-panel,
+.markdown-textarea,
+.preview-scroll-container,
+.export-dashboard,
+.mini-page-frame {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.view-panel::-webkit-scrollbar,
+.markdown-textarea::-webkit-scrollbar,
+.preview-scroll-container::-webkit-scrollbar,
+.export-dashboard::-webkit-scrollbar,
+.mini-page-frame::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scroll-progress-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: transparent;
+  flex-shrink: 0;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.textarea-wrapper .scroll-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.scroll-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--doc-accent);
+  transition: width 80ms linear;
+}
+
+.scroll-top-pill {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--text-main);
+  color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity var(--trans-fast), transform var(--trans-fast), background-color var(--trans-fast);
+  z-index: 15;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.scroll-top-pill.visible {
+  opacity: 0.92;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.scroll-top-pill:hover {
+  opacity: 1;
+  background: var(--doc-accent);
+  border-color: var(--doc-accent);
+  color: #FFFFFF;
+}
+
+@media (max-width: 1023px) {
+  #previewTopBtn {
+    bottom: 76px;
+  }
+}
+
+@media (min-width: 1024px) {
+  #panelPreview {
+    position: relative;
+  }
+}
+
 @media print {
   html, body {
     height: auto !important;

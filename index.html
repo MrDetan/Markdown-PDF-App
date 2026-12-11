@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 
   <!-- Librerías locales offline -->
   <script src="vendor/marked.min.js"></script>
@@ -96,7 +96,9 @@
         </div>
 
         <div class="textarea-wrapper" id="dropZone">
+          <div class="scroll-progress-track" aria-hidden="true"><div id="editScrollBar" class="scroll-progress-fill"></div></div>
           <textarea id="markdownInput" class="markdown-textarea" placeholder="Escribe, pega o arrastra aquí tu archivo .md..." spellcheck="false" autofocus></textarea>
+          <button id="editTopBtn" class="scroll-top-pill" type="button" title="Volver arriba" aria-label="Volver al inicio del editor">↑</button>
         </div>
 
         <div class="editor-footer-tools">
@@ -114,13 +116,16 @@
           <span class="meta-tag">PREVIEW ESTILO SUIZO</span>
           <span id="previewTimestamp" class="meta-date">2026.12.10</span>
         </div>
-        <div class="preview-scroll-container">
+        <div class="scroll-progress-track" aria-hidden="true"><div id="previewScrollBar" class="scroll-progress-fill"></div></div>
+        <div class="preview-scroll-container" id="previewScrollContainer">
           <article id="previewContent" class="swiss-editorial-sheet"></article>
         </div>
+        <button id="previewTopBtn" class="scroll-top-pill" type="button" title="Volver arriba" aria-label="Volver al inicio de la vista previa">↑</button>
       </section>
 
       <!-- PESTAÑA 03: EXPORTAR -->
       <section id="panelExport" class="view-panel" aria-labelledby="tabExport">
+        <div class="scroll-progress-track" aria-hidden="true"><div id="exportScrollBar" class="scroll-progress-fill"></div></div>
         <div class="export-dashboard">
 
           <div class="export-card-header">
@@ -254,6 +259,6 @@
 
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
