@@ -267,63 +267,136 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function buildPdfHtmlContainer() {
-  const title = escapeHtml(dom.docTitleInput.value.trim() || 'Documento_Suizo');
+function sanitizeFilename(raw, fallback = 'Documento') {
+  const cleaned = (raw || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+  return cleaned || fallback;
+}
+
+function buildPdfMarkup() {
+  const rawTitle = dom.docTitleInput.value.trim() || 'Documento_Suizo';
+  const title = escapeHtml(rawTitle);
   const now = new Date();
   const dateStr = now.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
   const contentHtml = parseMarkdown(dom.markdownInput.value);
 
-  const accentHex = appState.pdfSettings.accentColor === 'red' ? '#E2001A' : (appState.pdfSettings.accentColor === 'blue' ? '#004B87' : '#000000');
+  const accentHex = appState.pdfSettings.accentColor === 'red'
+    ? '#E2001A'
+    : (appState.pdfSettings.accentColor === 'blue' ? '#004B87' : '#111111');
 
   let headerHtml = '';
   if (appState.pdfSettings.includeHeaderDate) {
     headerHtml = `
-      <div class="pdf-editorial-header">
+      <div class="pdf-editorial-header" style="border-bottom:2px solid #111111; padding-bottom:14px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:flex-end;">
         <div>
-          <div class="pdf-brand-mark" style="color:${accentHex};">✚ SWISS EDITORIAL ARCHITECTURE</div>
-          <div style="font-size:12px; font-weight:800; text-transform:uppercase; margin-top:2px; color:#111111;">${title}</div>
+          <div class="pdf-brand-mark" style="font-size:11px; font-weight:900; letter-spacing:0.1em; color:${accentHex};">✚ SWISS EDITORIAL ARCHITECTURE</div>
+          <div style="font-size:13px; font-weight:800; text-transform:uppercase; margin-top:3px; color:#111111;">${title}</div>
         </div>
-        <div class="pdf-date-mark">${dateStr}</div>
+        <div class="pdf-date-mark" style="font-family:'JetBrains Mono', monospace; font-size:10px; color:#555555;">${dateStr}</div>
       </div>
     `;
   }
 
   const footerHtml = `
-    <div class="pdf-editorial-footer">
+    <div class="pdf-editorial-footer" style="margin-top:32px; padding-top:12px; border-top:1px solid #CCCCCC; display:flex; justify-content:space-between; font-family:'JetBrains Mono', monospace; font-size:9px; color:#666666;">
       <span>■ ZÜRICH MODULAR GRID SYSTEM</span>
       <span>SWISS MD • WEB EDITION</span>
     </div>
   `;
 
-  dom.pdfExportContainer.innerHTML = `
-    <div style="font-family:'Inter', Helvetica, Arial, sans-serif; color:#111111; background:#FFFFFF;">
-      ${headerHtml}
-      <div class="swiss-editorial-sheet" style="border:none; padding:0; box-shadow:none; color:#111111; background:#FFFFFF;">
-        ${contentHtml}
+  return {
+    accentHex,
+    html: `
+      <div class="pdf-render-root" style="
+        font-family:'Inter', Helvetica, Arial, sans-serif;
+        color:#111111;
+        background:#FFFFFF;
+        padding:4px 0;
+        --doc-accent:${accentHex};
+        --swiss-red:${accentHex};
+        --text-main:#111111;
+        --text-muted:#555555;
+        --bg-surface:#FFFFFF;
+        --bg-subtle:#F4F4F6;
+        --border-strong:#111111;
+        --border-light:#D5D7DF;
+        --border-subtle:#E6E8EE;
+        --code-bg:#F0F2F5;
+        --code-border:#D5D7DF;
+      ">
+        ${headerHtml}
+        <div class="swiss-editorial-sheet" style="border:none; padding:0; box-shadow:none; background:#FFFFFF; color:#111111;">
+          ${contentHtml}
+        </div>
+        ${footerHtml}
       </div>
-      ${footerHtml}
-    </div>
-  `;
+    `
+  };
+}
+
+function buildPdfHtmlContainer() {
+  const { html } = buildPdfMarkup();
+  dom.pdfExportContainer.innerHTML = html;
+}
+
+function setExportBusy(isBusy) {
+  [dom.btnDownloadPdf, dom.headerDownloadBtn, dom.btnShareNative].forEach((btn) => {
+    if (!btn) return;
+    btn.disabled = isBusy;
+    btn.style.opacity = isBusy ? '0.6' : '';
+    btn.style.cursor = isBusy ? 'wait' : '';
+  });
 }
 
 async function generatePdfBlob() {
   if (appState.isGeneratingPdf) return null;
+  if (!dom.markdownInput.value.trim()) {
+    showToast('El editor está vacío. Escribe algo antes de exportar.');
+    return null;
+  }
+
   appState.isGeneratingPdf = true;
-  buildPdfHtmlContainer();
-  const filename = `${dom.docTitleInput.value.trim() || 'Documento'}.pdf`;
+  setExportBusy(true);
+
+  const { html } = buildPdfMarkup();
+  const isLandscape = appState.pdfSettings.orientation === 'landscape';
+  const targetWidthPx = isLandscape ? 1000 : 700;
+
+  dom.pdfExportContainer.style.width = `${targetWidthPx + 80}px`;
+  dom.pdfExportContainer.innerHTML = html;
+
+  // Pasamos el hijo .pdf-render-root (montado en DOM con dimensiones reales y SIN left:-9999px)
+  const renderTarget = dom.pdfExportContainer.firstElementChild;
+  renderTarget.style.width = `${targetWidthPx}px`;
+
+  const filename = `${sanitizeFilename(dom.docTitleInput.value, 'Documento')}.pdf`;
 
   const opt = {
-    margin: [15, 15, 15, 15],
+    margin: [14, 14, 14, 14],
     filename: filename,
+    width: targetWidthPx,
+    windowWidth: targetWidthPx,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#FFFFFF' },
-    jsPDF: { unit: 'mm', format: appState.pdfSettings.pageSize, orientation: appState.pdfSettings.orientation }
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#FFFFFF',
+      windowWidth: targetWidthPx,
+      scrollX: 0,
+      scrollY: 0
+    },
+    jsPDF: {
+      unit: 'mm',
+      format: appState.pdfSettings.pageSize,
+      orientation: appState.pdfSettings.orientation
+    },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
   };
 
   showToast('Generando PDF en alta resolución...');
 
   try {
-    const pdfWorker = html2pdf().set(opt).from(dom.pdfExportContainer);
+    const pdfWorker = html2pdf().set(opt).from(renderTarget);
     const pdfBlob = await pdfWorker.output('blob');
     appState.pdfBlob = pdfBlob;
     return { blob: pdfBlob, filename };
@@ -333,6 +406,7 @@ async function generatePdfBlob() {
     throw err;
   } finally {
     appState.isGeneratingPdf = false;
+    setExportBusy(false);
   }
 }
 
@@ -378,7 +452,7 @@ async function handleDownloadPdf() {
 }
 
 function handleDownloadMarkdown() {
-  const filename = `${dom.docTitleInput.value.trim() || 'Documento'}.md`;
+  const filename = `${sanitizeFilename(dom.docTitleInput.value, 'Documento')}.md`;
   const blob = new Blob([dom.markdownInput.value], { type: 'text/markdown;charset=utf-8' });
   downloadBlob(blob, filename);
   showToast(`Markdown guardado: ${filename}`);
