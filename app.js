@@ -525,10 +525,35 @@ function toggleTheme() {
   setTheme(next);
 }
 
+function applyAccentColor() {
+  const accent = appState.pdfSettings.accentColor;
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+
+  const uiAccentMap = {
+    red: isDark ? '#FF2B41' : '#E2001A',
+    black: isDark ? '#F4F4F8' : '#111111',
+    blue: isDark ? '#4DA3FF' : '#004B87'
+  };
+  const paperAccentMap = {
+    red: '#E2001A',
+    black: '#111111',
+    blue: '#004B87'
+  };
+
+  document.documentElement.style.setProperty('--doc-accent', uiAccentMap[accent] || uiAccentMap.red);
+  if (dom.pdfExportContainer) {
+    dom.pdfExportContainer.style.setProperty('--doc-accent', paperAccentMap[accent] || paperAccentMap.red);
+  }
+  if (dom.miniPreviewRender) {
+    dom.miniPreviewRender.style.setProperty('--doc-accent', paperAccentMap[accent] || paperAccentMap.red);
+  }
+}
+
 function setTheme(theme) {
   document.body.setAttribute('data-theme', theme);
   localStorage.setItem('swiss_md_theme', theme);
   dom.themeIcon.textContent = theme === 'dark' ? '☼' : '◐';
+  applyAccentColor();
 }
 
 // ==========================================================================
@@ -558,6 +583,12 @@ function openOptionsModal() {
 }
 
 function closeOptionsModal() {
+  if (dom.optionsModal.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+  if (dom.optionsBtn) {
+    dom.optionsBtn.focus();
+  }
   dom.optionsModal.classList.remove('open');
   dom.optionsModal.setAttribute('aria-hidden', 'true');
 }
@@ -569,6 +600,7 @@ function applyOptions() {
   appState.pdfSettings.includeHeaderDate = dom.checkHeaderDate.checked;
 
   localStorage.setItem('swiss_md_settings', JSON.stringify(appState.pdfSettings));
+  applyAccentColor();
   closeOptionsModal();
   prepareExportSummary();
   showToast('Parámetros guardados');
